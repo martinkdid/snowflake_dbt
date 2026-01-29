@@ -1,0 +1,28 @@
+[0m08:27:30.783457 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'start', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x76879d07c8d0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x76879d07c610>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x76879d07d550>]}
+
+
+============================== 08:27:30.791041 | 5d6cb91d-213b-4624-8b00-36a9429c3a86 ==============================
+[0m08:27:30.791041 [info ] [MainThread]: Running with dbt=1.11.2
+[0m08:27:30.792269 [debug] [MainThread]: running dbt with arguments {'profiles_dir': '/home/mkd/dev/snowflake_dbt/tasty_bytes_dbt_demo', 'target_path': 'None', 'static_parser': 'True', 'no_print': 'None', 'write_json': 'True', 'send_anonymous_usage_stats': 'True', 'version_check': 'True', 'indirect_selection': 'eager', 'use_experimental_parser': 'False', 'empty': 'None', 'invocation_command': 'dbt ', 'log_path': '/home/mkd/dev/snowflake_dbt/tasty_bytes_dbt_demo/logs', 'partial_parse': 'True', 'use_colors': 'True', 'printer_width': '80', 'cache_selected_only': 'False', 'log_cache_events': 'False', 'warn_error': 'None', 'debug': 'False', 'log_format': 'default', 'introspect': 'True', 'fail_fast': 'False', 'warn_error_options': 'WarnErrorOptionsV2(error=[], warn=[], silence=[])', 'quiet': 'False'}
+[0m08:27:31.141971 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'project_id', 'label': '5d6cb91d-213b-4624-8b00-36a9429c3a86', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x76879d0dcd10>]}
+[0m08:27:31.194546 [info ] [MainThread]: Warning: No packages were found in packages.yml
+[0m08:27:31.196464 [info ] [MainThread]: Warning: No packages were found in packages.yml
+[0m08:27:31.198500 [debug] [MainThread]: Resource report: {"command_name": "deps", "command_success": true, "command_wall_clock_time": 0.53054494, "process_in_blocks": "360", "process_kernel_time": 0.641221, "process_mem_max_rss": "104012", "process_out_blocks": "248", "process_user_time": 3.92748}
+[0m08:27:31.199567 [debug] [MainThread]: Command `cli deps` succeeded at 08:27:31.199324 after 0.53 seconds
+[0m08:27:31.200351 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'end', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x76879d0b04d0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x76879d4241d0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x76879cfc5090>]}
+[0m08:27:31.201188 [debug] [MainThread]: Flushing usage events
+[0m08:27:31.752681 [debug] [MainThread]: An error was encountered while trying to flush usage events
+[0m16:38:35.250502 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'start', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x7ee79da7ca50>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x7ee79da6ffd0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x7ee79da7d710>]}
+
+
+============================== 16:38:35.255128 | abf27ff0-8c03-42f7-bb2e-1cf7d1e0e6a2 ==============================
+[0m16:38:35.255128 [info ] [MainThread]: Running with dbt=1.11.2
+[0m16:38:35.255973 [debug] [MainThread]: running dbt with arguments {'partial_parse': 'True', 'static_parser': 'True', 'quiet': 'False', 'profiles_dir': '/home/mkd/dev/snowflake_dbt/tasty_bytes_dbt_demo', 'debug': 'False', 'invocation_command': 'dbt ', 'send_anonymous_usage_stats': 'True', 'log_cache_events': 'False', 'use_experimental_parser': 'False', 'use_colors': 'True', 'empty': 'None', 'warn_error_options': 'WarnErrorOptionsV2(error=[], warn=[], silence=[])', 'fail_fast': 'False', 'introspect': 'True', 'target_path': 'None', 'cache_selected_only': 'False', 'warn_error': 'None', 'write_json': 'True', 'log_format': 'default', 'version_check': 'True', 'indirect_selection': 'eager', 'no_print': 'None', 'printer_width': '80', 'log_path': '/home/mkd/dev/snowflake_dbt/tasty_bytes_dbt_demo/logs'}
+[0m16:38:35.514966 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'project_id', 'label': 'abf27ff0-8c03-42f7-bb2e-1cf7d1e0e6a2', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x7ee79da2c850>]}
+[0m16:38:35.542334 [info ] [MainThread]: Warning: No packages were found in packages.yml
+[0m16:38:35.544364 [info ] [MainThread]: Warning: No packages were found in packages.yml
+[0m16:38:35.546112 [debug] [MainThread]: Resource report: {"command_name": "deps", "command_success": true, "command_wall_clock_time": 0.37566227, "process_in_blocks": "448", "process_kernel_time": 0.298172, "process_mem_max_rss": "104288", "process_out_blocks": "16", "process_user_time": 1.840035}
+[0m16:38:35.547271 [debug] [MainThread]: Command `cli deps` succeeded at 16:38:35.547078 after 0.38 seconds
+[0m16:38:35.547793 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'end', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x7ee79dae83d0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x7ee79da7cd10>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x7ee79d96d090>]}
+[0m16:38:35.548257 [debug] [MainThread]: Flushing usage events
+[0m16:38:36.034379 [debug] [MainThread]: An error was encountered while trying to flush usage events

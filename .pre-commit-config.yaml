@@ -1,0 +1,32 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.5.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-added-large-files
+      - id: check-merge-conflict
+
+  - repo: https://github.com/sqlfluff/sqlfluff
+    rev: 3.0.0
+    hooks:
+      - id: sqlfluff-lint
+        args: [--dialect, snowflake, --config, .sqlfluff]
+        additional_dependencies: ['dbt-snowflake', 'sqlfluff-templater-dbt']
+
+  - repo: https://github.com/dbt-checkpoint/dbt-checkpoint
+    rev: v2.0.3
+    hooks:
+      - id: check-model-has-description
+        name: Check model has description
+      - id: check-model-has-tests
+        name: Check model has tests
+        args: ['--test-cnt', '1', '--']
+      - id: check-model-columns-have-desc
+        name: Check columns have descriptions
+      - id: check-script-semicolon
+        name: Check no semicolons in scripts
+      - id: check-model-has-meta-keys
+        name: Check model has required meta keys
+        args: ['--meta-keys', 'owner', 'maturity', '--']
