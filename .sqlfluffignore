@@ -1,0 +1,6 @@
+target/
+dbt_packages/
+venv/
+.venv/
+node_modules/
+logs/

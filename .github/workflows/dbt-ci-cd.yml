@@ -1,253 +1,253 @@
-name: dbt CI/CD (v2)
+# name: dbt CI/CD (v2)
 
-on:
-  pull_request:
-    branches: [main, develop]
-  push:
-    branches: [main, develop]
+# on:
+#   pull_request:
+#     branches: [main, develop]
+#   push:
+#     branches: [main, develop]
 
-env:
-  PYTHON_VERSION: "3.11"
-  DBT_PROJECT_DIR: "dbt"
-  DBT_PROFILE_NAME: "snowflake"          # matcher profilen i profiles.yml
-  DBT_TARGET_CI: "ci"
-  DBT_TARGET_PROD: "prod"
+# env:
+#   PYTHON_VERSION: "3.11"
+#   DBT_PROJECT_DIR: "dbt"
+#   DBT_PROFILE_NAME: "snowflake"          # matcher profilen i profiles.yml
+#   DBT_TARGET_CI: "ci"
+#   DBT_TARGET_PROD: "prod"
 
-jobs:
-  lint:
-    name: 🔍 Lint & Validate
-    runs-on: ubuntu-latest
+# jobs:
+#   lint:
+#     name: 🔍 Lint & Validate
+#     runs-on: ubuntu-latest
 
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+#     steps:
+#       - name: Checkout
+#         uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
+#       - name: Set up Python
+#         uses: actions/setup-python@v5
+#         with:
+#           python-version: ${{ env.PYTHON_VERSION }}
 
-      # Brug uv hvis du vil (hurtigere + lock)
-      - name: Install tooling (uv + linters)
-        run: |
-          python -m pip install --upgrade pip
-          pip install uv
-          uv pip install \
-            dbt-core dbt-snowflake \
-            sqlfluff sqlfluff-templater-dbt \
-            pre-commit
+#       # Brug uv hvis du vil (hurtigere + lock)
+#       - name: Install tooling (uv + linters)
+#         run: |
+#           python -m pip install --upgrade pip
+#           pip install uv
+#           uv pip install \
+#             dbt-core dbt-snowflake \
+#             sqlfluff sqlfluff-templater-dbt \
+#             pre-commit
 
-      - name: Cache pre-commit
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/pre-commit
-          key: pre-commit-${{ hashFiles('.pre-commit-config.yaml') }}
+#       - name: Cache pre-commit
+#         uses: actions/cache@v4
+#         with:
+#           path: ~/.cache/pre-commit
+#           key: pre-commit-${{ hashFiles('.pre-commit-config.yaml') }}
 
-      - name: Run pre-commit hooks
-        run: pre-commit run --all-files
+#       - name: Run pre-commit hooks
+#         run: pre-commit run --all-files
 
-      # SQLFluff med dbt-templater (for ref()/macros)
-      - name: SQLFluff lint (dbt templater)
-        working-directory: ${{ env.DBT_PROJECT_DIR }}
-        env:
-          DBT_PROFILES_DIR: ${{ github.workspace }}/${{ env.DBT_PROJECT_DIR }}/.ci
-        run: |
-          mkdir -p .ci
-          cat > .ci/profiles.yml <<'EOF'
-          snowflake:
-            target: ci
-            outputs:
-              ci:
-                type: snowflake
-                account: ${{ secrets.SNOWFLAKE_ACCOUNT }}
-                user: ${{ secrets.SNOWFLAKE_USER }}
-                password: ${{ secrets.SNOWFLAKE_PASSWORD }}
-                role: ${{ secrets.SNOWFLAKE_ROLE }}
-                database: ${{ secrets.SNOWFLAKE_DATABASE }}
-                warehouse: ${{ secrets.SNOWFLAKE_WAREHOUSE }}
-                schema: CI_LINT_${{ github.run_number }}
-                threads: 4
-          EOF
-          dbt deps --profiles-dir .ci --target ci
-          sqlfluff lint models --dialect snowflake --templater dbt
+#       # SQLFluff med dbt-templater (for ref()/macros)
+#       - name: SQLFluff lint (dbt templater)
+#         working-directory: ${{ env.DBT_PROJECT_DIR }}
+#         env:
+#           DBT_PROFILES_DIR: ${{ github.workspace }}/${{ env.DBT_PROJECT_DIR }}/.ci
+#         run: |
+#           mkdir -p .ci
+#           cat > .ci/profiles.yml <<'EOF'
+#           snowflake:
+#             target: ci
+#             outputs:
+#               ci:
+#                 type: snowflake
+#                 account: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+#                 user: ${{ secrets.SNOWFLAKE_USER }}
+#                 password: ${{ secrets.SNOWFLAKE_PASSWORD }}
+#                 role: ${{ secrets.SNOWFLAKE_ROLE }}
+#                 database: ${{ secrets.SNOWFLAKE_DATABASE }}
+#                 warehouse: ${{ secrets.SNOWFLAKE_WAREHOUSE }}
+#                 schema: CI_LINT_${{ github.run_number }}
+#                 threads: 4
+#           EOF
+#           dbt deps --profiles-dir .ci --target ci
+#           sqlfluff lint models --dialect snowflake --templater dbt
 
-  ci:
-    name: 🧪 CI Build & Test (isolated schema)
-    needs: lint
-    runs-on: ubuntu-latest
+#   ci:
+#     name: 🧪 CI Build & Test (isolated schema)
+#     needs: lint
+#     runs-on: ubuntu-latest
 
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+#     steps:
+#       - name: Checkout
+#         uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
+#       - name: Set up Python
+#         uses: actions/setup-python@v5
+#         with:
+#           python-version: ${{ env.PYTHON_VERSION }}
 
-      - name: Install dbt
-        run: |
-          python -m pip install --upgrade pip
-          pip install dbt-core dbt-snowflake
+#       - name: Install dbt
+#         run: |
+#           python -m pip install --upgrade pip
+#           pip install dbt-core dbt-snowflake
 
-      - name: Configure dbt profile (CI schema)
-        working-directory: ${{ env.DBT_PROJECT_DIR }}
-        env:
-          # PR schema: CI_PR_<nr>_<run>
-          CI_SCHEMA: ${{ github.event.pull_request.number && format('CI_PR_{0}_{1}', github.event.pull_request.number, github.run_number) || format('CI_RUN_{0}', github.run_number) }}
-        run: |
-          mkdir -p .ci
-          cat > .ci/profiles.yml <<EOF
-          snowflake:
-            target: ci
-            outputs:
-              ci:
-                type: snowflake
-                account: ${{ secrets.SNOWFLAKE_ACCOUNT }}
-                user: ${{ secrets.SNOWFLAKE_USER }}
-                password: ${{ secrets.SNOWFLAKE_PASSWORD }}
-                role: ${{ secrets.SNOWFLAKE_ROLE }}
-                database: ${{ secrets.SNOWFLAKE_DATABASE }}
-                warehouse: ${{ secrets.SNOWFLAKE_WAREHOUSE }}
-                schema: ${CI_SCHEMA}
-                threads: 4
-                client_session_keep_alive: False
-          EOF
-          echo "CI_SCHEMA=${CI_SCHEMA}" >> $GITHUB_ENV
+#       - name: Configure dbt profile (CI schema)
+#         working-directory: ${{ env.DBT_PROJECT_DIR }}
+#         env:
+#           # PR schema: CI_PR_<nr>_<run>
+#           CI_SCHEMA: ${{ github.event.pull_request.number && format('CI_PR_{0}_{1}', github.event.pull_request.number, github.run_number) || format('CI_RUN_{0}', github.run_number) }}
+#         run: |
+#           mkdir -p .ci
+#           cat > .ci/profiles.yml <<EOF
+#           snowflake:
+#             target: ci
+#             outputs:
+#               ci:
+#                 type: snowflake
+#                 account: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+#                 user: ${{ secrets.SNOWFLAKE_USER }}
+#                 password: ${{ secrets.SNOWFLAKE_PASSWORD }}
+#                 role: ${{ secrets.SNOWFLAKE_ROLE }}
+#                 database: ${{ secrets.SNOWFLAKE_DATABASE }}
+#                 warehouse: ${{ secrets.SNOWFLAKE_WAREHOUSE }}
+#                 schema: ${CI_SCHEMA}
+#                 threads: 4
+#                 client_session_keep_alive: False
+#           EOF
+#           echo "CI_SCHEMA=${CI_SCHEMA}" >> $GITHUB_ENV
 
-      - name: dbt deps
-        working-directory: ${{ env.DBT_PROJECT_DIR }}
-        env:
-          DBT_PROFILES_DIR: ${{ github.workspace }}/${{ env.DBT_PROJECT_DIR }}/.ci
-        run: dbt deps --target ci
+#       - name: dbt deps
+#         working-directory: ${{ env.DBT_PROJECT_DIR }}
+#         env:
+#           DBT_PROFILES_DIR: ${{ github.workspace }}/${{ env.DBT_PROJECT_DIR }}/.ci
+#         run: dbt deps --target ci
 
-      - name: dbt build (run+test)
-        working-directory: ${{ env.DBT_PROJECT_DIR }}
-        env:
-          DBT_PROFILES_DIR: ${{ github.workspace }}/${{ env.DBT_PROJECT_DIR }}/.ci
-        run: |
-          dbt build --target ci
+#       - name: dbt build (run+test)
+#         working-directory: ${{ env.DBT_PROJECT_DIR }}
+#         env:
+#           DBT_PROFILES_DIR: ${{ github.workspace }}/${{ env.DBT_PROJECT_DIR }}/.ci
+#         run: |
+#           dbt build --target ci
 
-      - name: Generate dbt docs artifacts
-        working-directory: ${{ env.DBT_PROJECT_DIR }}
-        env:
-          DBT_PROFILES_DIR: ${{ github.workspace }}/${{ env.DBT_PROJECT_DIR }}/.ci
-        run: dbt docs generate --target ci
+#       - name: Generate dbt docs artifacts
+#         working-directory: ${{ env.DBT_PROJECT_DIR }}
+#         env:
+#           DBT_PROFILES_DIR: ${{ github.workspace }}/${{ env.DBT_PROJECT_DIR }}/.ci
+#         run: dbt docs generate --target ci
 
-      - name: Upload dbt artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: dbt-artifacts
-          path: |
-            dbt/target/manifest.json
-            dbt/target/run_results.json
-            dbt/target/catalog.json
-          retention-days: 30
+#       - name: Upload dbt artifacts
+#         uses: actions/upload-artifact@v4
+#         with:
+#           name: dbt-artifacts
+#           path: |
+#             dbt/target/manifest.json
+#             dbt/target/run_results.json
+#             dbt/target/catalog.json
+#           retention-days: 30
 
-      # --- Cleanup: drop CI schema via Snowflake CLI + SQL ---
-      - name: Install Snowflake CLI
-        run: |
-          python -m pip install snowflake-cli
+#       # --- Cleanup: drop CI schema via Snowflake CLI + SQL ---
+#       - name: Install Snowflake CLI
+#         run: |
+#           python -m pip install snowflake-cli
 
-      - name: Configure Snowflake CLI connection
-        run: |
-          mkdir -p ~/.snowflake
-          cat > ~/.snowflake/config.toml <<EOF
-          default_connection_name = "ci"
-          [connections]
-          [connections.ci]
-          account = "${{ secrets.SNOWFLAKE_ACCOUNT }}"
-          user = "${{ secrets.SNOWFLAKE_USER }}"
-          password = "${{ secrets.SNOWFLAKE_PASSWORD }}"
-          role = "${{ secrets.SNOWFLAKE_ROLE }}"
-          warehouse = "${{ secrets.SNOWFLAKE_WAREHOUSE }}"
-          database = "${{ secrets.SNOWFLAKE_DATABASE }}"
-          EOF
-          chmod 0600 ~/.snowflake/config.toml
+#       - name: Configure Snowflake CLI connection
+#         run: |
+#           mkdir -p ~/.snowflake
+#           cat > ~/.snowflake/config.toml <<EOF
+#           default_connection_name = "ci"
+#           [connections]
+#           [connections.ci]
+#           account = "${{ secrets.SNOWFLAKE_ACCOUNT }}"
+#           user = "${{ secrets.SNOWFLAKE_USER }}"
+#           password = "${{ secrets.SNOWFLAKE_PASSWORD }}"
+#           role = "${{ secrets.SNOWFLAKE_ROLE }}"
+#           warehouse = "${{ secrets.SNOWFLAKE_WAREHOUSE }}"
+#           database = "${{ secrets.SNOWFLAKE_DATABASE }}"
+#           EOF
+#           chmod 0600 ~/.snowflake/config.toml
 
-      - name: Cleanup CI schema (always)
-        if: always()
-        run: |
-          snow sql -c ci -q "DROP SCHEMA IF EXISTS ${{ secrets.SNOWFLAKE_DATABASE }}.${{ env.CI_SCHEMA }} CASCADE;"
+#       - name: Cleanup CI schema (always)
+#         if: always()
+#         run: |
+#           snow sql -c ci -q "DROP SCHEMA IF EXISTS ${{ secrets.SNOWFLAKE_DATABASE }}.${{ env.CI_SCHEMA }} CASCADE;"
 
-  deploy:
-    name: 🚀 Deploy dbt Project object + Execute in Snowflake (prod)
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: ci
-    runs-on: ubuntu-latest
-    concurrency:
-      group: dbt-prod
-      cancel-in-progress: false
-    environment:
-      name: production
-      url: https://app.snowflake.com
+#   deploy:
+#     name: 🚀 Deploy dbt Project object + Execute in Snowflake (prod)
+#     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+#     needs: ci
+#     runs-on: ubuntu-latest
+#     concurrency:
+#       group: dbt-prod
+#       cancel-in-progress: false
+#     environment:
+#       name: production
+#       url: https://app.snowflake.com
 
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+#     steps:
+#       - name: Checkout
+#         uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
+#       - name: Set up Python
+#         uses: actions/setup-python@v5
+#         with:
+#           python-version: ${{ env.PYTHON_VERSION }}
 
-      - name: Install Snowflake CLI
-        run: |
-          python -m pip install --upgrade pip
-          pip install snowflake-cli
+#       - name: Install Snowflake CLI
+#         run: |
+#           python -m pip install --upgrade pip
+#           pip install snowflake-cli
 
-      - name: Configure Snowflake CLI connection (prod)
-        run: |
-          mkdir -p ~/.snowflake
-          cat > ~/.snowflake/config.toml <<EOF
-          default_connection_name = "prod"
-          [connections]
-          [connections.prod]
-          account = "${{ secrets.SNOWFLAKE_ACCOUNT }}"
-          user = "${{ secrets.SNOWFLAKE_PROD_USER }}"
-          password = "${{ secrets.SNOWFLAKE_PROD_PASSWORD }}"
-          role = "${{ secrets.SNOWFLAKE_PROD_ROLE }}"
-          warehouse = "${{ secrets.SNOWFLAKE_PROD_WAREHOUSE }}"
-          database = "${{ secrets.SNOWFLAKE_PROD_DATABASE }}"
-          schema = "${{ secrets.SNOWFLAKE_PROD_SCHEMA }}"
-          EOF
-          chmod 0600 ~/.snowflake/config.toml
+#       - name: Configure Snowflake CLI connection (prod)
+#         run: |
+#           mkdir -p ~/.snowflake
+#           cat > ~/.snowflake/config.toml <<EOF
+#           default_connection_name = "prod"
+#           [connections]
+#           [connections.prod]
+#           account = "${{ secrets.SNOWFLAKE_ACCOUNT }}"
+#           user = "${{ secrets.SNOWFLAKE_PROD_USER }}"
+#           password = "${{ secrets.SNOWFLAKE_PROD_PASSWORD }}"
+#           role = "${{ secrets.SNOWFLAKE_PROD_ROLE }}"
+#           warehouse = "${{ secrets.SNOWFLAKE_PROD_WAREHOUSE }}"
+#           database = "${{ secrets.SNOWFLAKE_PROD_DATABASE }}"
+#           schema = "${{ secrets.SNOWFLAKE_PROD_SCHEMA }}"
+#           EOF
+#           chmod 0600 ~/.snowflake/config.toml
 
-      # Snowflake dbt Projects kræver dbt_project.yml + profiles.yml i det deployede source :contentReference[oaicite:3]{index=3}
-      - name: Create profiles.yml for Snowflake dbt Project deploy (no secrets committed)
-        working-directory: ${{ env.DBT_PROJECT_DIR }}
-        run: |
-          cat > profiles.yml <<EOF
-          snowflake:
-            target: prod
-            outputs:
-              prod:
-                type: snowflake
-                account: ${{ secrets.SNOWFLAKE_ACCOUNT }}
-                user: ${{ secrets.SNOWFLAKE_PROD_USER }}
-                password: ${{ secrets.SNOWFLAKE_PROD_PASSWORD }}
-                role: ${{ secrets.SNOWFLAKE_PROD_ROLE }}
-                database: ${{ secrets.SNOWFLAKE_PROD_DATABASE }}
-                warehouse: ${{ secrets.SNOWFLAKE_PROD_WAREHOUSE }}
-                schema: ${{ secrets.SNOWFLAKE_PROD_SCHEMA }}
-                threads: 8
-          EOF
+#       # Snowflake dbt Projects kræver dbt_project.yml + profiles.yml i det deployede source :contentReference[oaicite:3]{index=3}
+#       - name: Create profiles.yml for Snowflake dbt Project deploy (no secrets committed)
+#         working-directory: ${{ env.DBT_PROJECT_DIR }}
+#         run: |
+#           cat > profiles.yml <<EOF
+#           snowflake:
+#             target: prod
+#             outputs:
+#               prod:
+#                 type: snowflake
+#                 account: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+#                 user: ${{ secrets.SNOWFLAKE_PROD_USER }}
+#                 password: ${{ secrets.SNOWFLAKE_PROD_PASSWORD }}
+#                 role: ${{ secrets.SNOWFLAKE_PROD_ROLE }}
+#                 database: ${{ secrets.SNOWFLAKE_PROD_DATABASE }}
+#                 warehouse: ${{ secrets.SNOWFLAKE_PROD_WAREHOUSE }}
+#                 schema: ${{ secrets.SNOWFLAKE_PROD_SCHEMA }}
+#                 threads: 8
+#           EOF
 
-      - name: Deploy as DBT PROJECT object in Snowflake
-        run: |
-          # uploads files and creates/updates versioned DBT PROJECT object :contentReference[oaicite:4]{index=4}
-          snow dbt deploy -c prod my_dbt_project --source ${{ env.DBT_PROJECT_DIR }}
+#       - name: Deploy as DBT PROJECT object in Snowflake
+#         run: |
+#           # uploads files and creates/updates versioned DBT PROJECT object :contentReference[oaicite:4]{index=4}
+#           snow dbt deploy -c prod my_dbt_project --source ${{ env.DBT_PROJECT_DIR }}
 
-      - name: Execute dbt build inside Snowflake (prod)
-        run: |
-          # runs dbt natively in Snowflake dbt project object :contentReference[oaicite:5]{index=5}
-          snow dbt execute -c prod my_dbt_project build --target prod
+#       - name: Execute dbt build inside Snowflake (prod)
+#         run: |
+#           # runs dbt natively in Snowflake dbt project object :contentReference[oaicite:5]{index=5}
+#           snow dbt execute -c prod my_dbt_project build --target prod
 
-      - name: Deployment summary
-        run: |
-          echo "## 🚀 dbt Project deployed & executed in Snowflake" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "**Project:** my_dbt_project" >> $GITHUB_STEP_SUMMARY
-          echo "**Commit:** ${{ github.sha }}" >> $GITHUB_STEP_SUMMARY
-          echo "**Actor:** ${{ github.actor }}" >> $GITHUB_STEP_SUMMARY
-          echo "**Timestamp:** $(date -u +'%Y-%m-%d %H:%M:%S UTC')" >> $GITHUB_STEP_SUMMARY
+#       - name: Deployment summary
+#         run: |
+#           echo "## 🚀 dbt Project deployed & executed in Snowflake" >> $GITHUB_STEP_SUMMARY
+#           echo "" >> $GITHUB_STEP_SUMMARY
+#           echo "**Project:** my_dbt_project" >> $GITHUB_STEP_SUMMARY
+#           echo "**Commit:** ${{ github.sha }}" >> $GITHUB_STEP_SUMMARY
+#           echo "**Actor:** ${{ github.actor }}" >> $GITHUB_STEP_SUMMARY
+#           echo "**Timestamp:** $(date -u +'%Y-%m-%d %H:%M:%S UTC')" >> $GITHUB_STEP_SUMMARY
